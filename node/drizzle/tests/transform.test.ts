@@ -218,6 +218,24 @@ describe("findMigrationFiles", () => {
       path.join(outDir, "20261201000002_b", "migration.sql"),
     ]);
   });
+
+  test("follows symlinked migrations in both layouts", () => {
+    write("target/0000_a.sql");
+    write("target/20261201000001_b/migration.sql");
+    fs.symlinkSync(
+      path.join(outDir, "target", "0000_a.sql"),
+      path.join(outDir, "0000_a.sql"),
+    );
+    fs.symlinkSync(
+      path.join(outDir, "target", "20261201000001_b"),
+      path.join(outDir, "20261201000001_b"),
+    );
+
+    expect(findMigrationFiles(outDir)).toEqual([
+      path.join(outDir, "0000_a.sql"),
+      path.join(outDir, "20261201000001_b", "migration.sql"),
+    ]);
+  });
 });
 
 describe("transformMigrationFile (Drizzle statement-breakpoint)", () => {

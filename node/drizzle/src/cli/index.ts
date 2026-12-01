@@ -179,9 +179,18 @@ Everything after \`--\` is forwarded to drizzle-kit, e.g.:
     process.exit(1);
   }
 
+  const migrationFiles = findMigrationFiles(outDir);
+  if (migrationFiles.length === 0) {
+    console.error(
+      `Warning: no migration files found in ${outDir}; nothing to transform.\n` +
+        "If drizzle-kit wrote migrations elsewhere, pass --out <dir> matching your drizzle.config.ts `out` setting.",
+    );
+    return;
+  }
+
   console.log("Transforming for DSQL compatibility (dsql-lint --fix)...");
   let worst = 0;
-  for (const filePath of findMigrationFiles(outDir)) {
+  for (const filePath of migrationFiles) {
     const result = transformMigrationFile(fs.readFileSync(filePath, "utf-8"));
     result.outputs.forEach(reportDsqlLintDiagnostics);
     worst = worseExitCode(worst, result.exitCode);

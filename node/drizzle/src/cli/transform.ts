@@ -125,11 +125,11 @@ export function transformMigrationFile(sql: string): FileTransformResult {
  */
 export function findMigrationFiles(outDir: string): string[] {
   const files: string[] = [];
-  for (const entry of fs.readdirSync(outDir, { withFileTypes: true })) {
-    if (entry.isFile() && entry.name.endsWith(".sql")) {
-      files.push(path.join(outDir, entry.name));
-    } else if (entry.isDirectory()) {
-      const nested = path.join(outDir, entry.name, "migration.sql");
+  for (const name of fs.readdirSync(outDir)) {
+    if (name.endsWith(".sql")) {
+      files.push(path.join(outDir, name));
+    } else {
+      const nested = path.join(outDir, name, "migration.sql");
       if (fs.existsSync(nested)) {
         files.push(nested);
       }

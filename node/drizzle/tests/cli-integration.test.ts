@@ -1,8 +1,8 @@
 /**
  * CLI integration tests: run the actual `transform`/`lint` commands end-to-end
  * with dsql-lint to verify the golden-path workflow and exit-code contract.
- * (`generate` needs a drizzle-kit config + schema and is covered by the example
- * app's CI job.)
+ * (`generate` needs a drizzle-kit config + schema; beyond its empty-output
+ * warning it is covered by the example app's CI job.)
  */
 import { execSync } from "child_process";
 import * as fs from "fs";
@@ -320,6 +320,27 @@ describe("CLI argument parsing", () => {
     expect(stderr).not.toContain("Unknown flag");
     expect(stderr).toContain("drizzle-kit generate failed");
     expect(status).toBe(1);
+  });
+
+  test("generate warns when it finds no migration files", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "drizzle-gen-empty-"));
+    const outDir = path.join(dir, "drizzle");
+    const config = path.join(dir, "drizzle.config.ts");
+    fs.mkdirSync(outDir);
+    fs.writeFileSync(path.join(dir, "schema.ts"), "export {};\n");
+    fs.writeFileSync(
+      config,
+      `export default ${JSON.stringify({ dialect: "postgresql", schema: path.join(dir, "schema.ts"), out: outDir })};\n`,
+    );
+    try {
+      const out = execSync(
+        `${CLI} generate --out ${outDir} -- --config ${config} 2>&1`,
+        { cwd, encoding: "utf-8" },
+      );
+      expect(out).toContain(`Warning: no migration files found in ${outDir}`);
+    } finally {
+      fs.rmSync(dir, { recursive: true });
+    }
   });
 
   test("lint without an input file is rejected", () => {
