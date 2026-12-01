@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import * as fs from "fs";
-import * as path from "path";
 import { execFileSync } from "child_process";
 import {
+  findMigrationFiles,
   lintMigration,
   transformMigrationFile,
   worseExitCode,
@@ -179,15 +179,9 @@ Everything after \`--\` is forwarded to drizzle-kit, e.g.:
     process.exit(1);
   }
 
-  const sqlFiles = fs
-    .readdirSync(outDir)
-    .filter((f) => f.endsWith(".sql"))
-    .sort();
-
   console.log("Transforming for DSQL compatibility (dsql-lint --fix)...");
   let worst = 0;
-  for (const file of sqlFiles) {
-    const filePath = path.join(outDir, file);
+  for (const filePath of findMigrationFiles(outDir)) {
     const result = transformMigrationFile(fs.readFileSync(filePath, "utf-8"));
     result.outputs.forEach(reportDsqlLintDiagnostics);
     worst = worseExitCode(worst, result.exitCode);
