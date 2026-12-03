@@ -1,3 +1,5 @@
+import * as fs from "fs";
+import * as path from "path";
 import { runDsqlLintWithStdin, type DsqlLintJsonOutput } from "./dsql-lint";
 import { isMultiStatement } from "../sql-statements";
 
@@ -115,4 +117,23 @@ export function transformMigrationFile(sql: string): FileTransformResult {
 
   const joined = parts.join(`\n${BREAKPOINT}\n`);
   return { sql: joined ? `${joined}\n` : "", exitCode, outputs };
+}
+
+/**
+ * List the migration files drizzle-kit wrote to `outDir`, sorted: `<out>/*.sql`
+ * (drizzle-kit < 1.0) and `<out>/<migration>/migration.sql` (drizzle-kit >= 1.0).
+ */
+export function findMigrationFiles(outDir: string): string[] {
+  const files: string[] = [];
+  for (const name of fs.readdirSync(outDir)) {
+    if (name.endsWith(".sql")) {
+      files.push(path.join(outDir, name));
+    } else {
+      const nested = path.join(outDir, name, "migration.sql");
+      if (fs.existsSync(nested)) {
+        files.push(nested);
+      }
+    }
+  }
+  return files.sort();
 }

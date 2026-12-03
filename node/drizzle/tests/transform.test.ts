@@ -2,6 +2,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import {
+  findMigrationFiles,
   transformMigration,
   lintMigration,
   transformMigrationFile,
@@ -177,6 +178,63 @@ describe("worseExitCode", () => {
 
   test("clean stays clean", () => {
     expect(worseExitCode(0, 0)).toBe(0);
+  });
+});
+
+describe("findMigrationFiles", () => {
+  let outDir: string;
+
+  beforeEach(() => {
+    outDir = fs.mkdtempSync(path.join(os.tmpdir(), "drizzle-out-"));
+  });
+
+  afterEach(() => {
+    fs.rmSync(outDir, { recursive: true });
+  });
+
+  function write(relPath: string): void {
+    fs.mkdirSync(path.dirname(path.join(outDir, relPath)), { recursive: true });
+    fs.writeFileSync(path.join(outDir, relPath), "");
+  }
+
+  test("finds flat migrations (drizzle-kit < 1.0)", () => {
+    write("0001_b.sql");
+    write("0000_a.sql");
+    write("meta/_journal.json");
+
+    expect(findMigrationFiles(outDir)).toEqual([
+      path.join(outDir, "0000_a.sql"),
+      path.join(outDir, "0001_b.sql"),
+    ]);
+  });
+
+  test("finds per-folder migrations (drizzle-kit >= 1.0)", () => {
+    write("20261201000002_b/migration.sql");
+    write("20261201000002_b/snapshot.json");
+    write("20261201000001_a/migration.sql");
+
+    expect(findMigrationFiles(outDir)).toEqual([
+      path.join(outDir, "20261201000001_a", "migration.sql"),
+      path.join(outDir, "20261201000002_b", "migration.sql"),
+    ]);
+  });
+
+  test("follows symlinked migrations in both layouts", () => {
+    write("target/0000_a.sql");
+    write("target/20261201000001_b/migration.sql");
+    fs.symlinkSync(
+      path.join(outDir, "target", "0000_a.sql"),
+      path.join(outDir, "0000_a.sql"),
+    );
+    fs.symlinkSync(
+      path.join(outDir, "target", "20261201000001_b"),
+      path.join(outDir, "20261201000001_b"),
+    );
+
+    expect(findMigrationFiles(outDir)).toEqual([
+      path.join(outDir, "0000_a.sql"),
+      path.join(outDir, "20261201000001_b", "migration.sql"),
+    ]);
   });
 });
 
