@@ -26,7 +26,7 @@ runs:
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       run: |
         set -euo pipefail
-        TITLE="[compat-canary] ${ORM} adapter breaks against latest ${FRAMEWORK}"
+        export TITLE="[compat-canary] ${ORM} adapter breaks against latest ${FRAMEWORK}"
         BODY="The weekly compatibility canary failed building/testing the ${ORM} adapter against the latest released ${FRAMEWORK}.
 
         This is an early warning that an upcoming ${FRAMEWORK} version introduces a breaking change (API/class relocation, removed method, etc.) before a customer hits it. See the failing run for the exact error:
