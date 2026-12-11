@@ -19,7 +19,9 @@ jobs:
       - uses: lewagon/wait-on-check-action@v1.9.1
         with:
           ref: ${{ github.sha }}
-          running-workflow-name: "Wait for CI to pass"
+          # Gate only on EF Core's own CI, not unrelated monorepo checks such as
+          # other ORMs or Dependabot.
+          check-regexp: "^((Build & Unit Test|Build Examples|Adapter Integration Tests) \\(EF Core\\)|Example Integration Tests \\(EF Core, DSQL\\))$"
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           wait-interval: 30
 

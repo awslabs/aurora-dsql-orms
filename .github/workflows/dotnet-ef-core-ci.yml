@@ -27,7 +27,7 @@ env:
 
 jobs:
   build-and-unit-test:
-    name: Build & Unit Test
+    name: Build & Unit Test (EF Core)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -46,7 +46,7 @@ jobs:
         run: dotnet test "$UNIT_TESTS" --configuration Release
 
   build-examples:
-    name: Build Examples
+    name: Build Examples (EF Core)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -73,7 +73,7 @@ jobs:
       id-token: write # required by aws-actions/configure-aws-credentials
 
   integration-test:
-    name: Adapter Integration Tests
+    name: Adapter Integration Tests (EF Core)
     needs: create-cluster
     runs-on: ubuntu-latest
     permissions:
@@ -101,7 +101,7 @@ jobs:
         run: dotnet test "$INTEGRATION_TESTS" --configuration Release
 
   test-example-dsql:
-    name: Example Integration Tests (DSQL)
+    name: Example Integration Tests (EF Core, DSQL)
     needs: [build-examples, create-cluster, integration-test]
     runs-on: ubuntu-latest
     permissions:
