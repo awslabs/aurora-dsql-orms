@@ -101,7 +101,7 @@ jobs:
         run: dotnet test "$INTEGRATION_TESTS" --configuration Release
 
   test-example-dsql:
-    name: Example Integration Tests (DSQL)
+    name: Example Integration Tests (EF Core, DSQL)
     needs: [build-examples, create-cluster, integration-test]
     runs-on: ubuntu-latest
     permissions:
