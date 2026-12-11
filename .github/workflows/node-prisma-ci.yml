@@ -24,7 +24,7 @@ defaults:
 
 jobs:
   build:
-    name: Build (Node ${{ matrix.node-version }})
+    name: Build (Prisma, Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -60,7 +60,7 @@ jobs:
       id-token: write # required by aws-actions/configure-aws-credentials
 
   test:
-    name: Test (Node ${{ matrix.node-version }})
+    name: Test (Prisma, Node ${{ matrix.node-version }})
     needs: create-cluster
     runs-on: ubuntu-latest
     strategy:
@@ -117,6 +117,7 @@ jobs:
         run: npm run test -- --testPathPatterns=cli-integration
 
   test-example:
+    name: Example Integration Tests (Prisma)
     needs: create-cluster
     runs-on: ubuntu-latest
     permissions:
