@@ -46,6 +46,9 @@
   "dependencies": {
     "@aws/dsql-lint": "latest"
   },
+  "peerDependencies": {
+    "prisma": "^7.3.0"
+  },
   "devDependencies": {
     "@aws-sdk/dsql-signer": "^3.980.0",
     "@types/jest": "^30.0.0",
