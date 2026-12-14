@@ -234,6 +234,43 @@ process.stdout.write(${JSON.stringify(sql)});
       ).toBe(sql.replace(/\s+/g, " ").trim());
     });
 
+    test.each(["validate", "migrate"])(
+      "%s fails when Prisma generates no SQL",
+      (command) => {
+        // Prisma's diff prints nothing and exits 0 when it can't load the
+        // schema engine's datasource (e.g. no prisma.config.ts in the cwd).
+        const binDir = path.join(tempDir, `empty-diff-bin-${command}`);
+        fs.mkdirSync(binDir);
+        fs.writeFileSync(path.join(binDir, "npx"), `#!${process.execPath}\n`, {
+          mode: 0o755,
+        });
+        const result = spawnSync(
+          process.execPath,
+          [
+            path.join(__dirname, "../dist/cli/index.js"),
+            command,
+            "prisma/veterinary-schema.prisma",
+            ...(command === "migrate"
+              ? ["-o", path.join(tempDir, "empty-diff.sql")]
+              : []),
+          ],
+          {
+            cwd: path.join(__dirname, ".."),
+            encoding: "utf-8",
+            env: {
+              ...process.env,
+              PATH: `${binDir}${path.delimiter}${process.env.PATH}`,
+            },
+          },
+        );
+
+        expect(result.status).toBe(1);
+        expect(result.stdout + result.stderr).toContain(
+          "Prisma generated no SQL from the schema",
+        );
+      },
+    );
+
     test("validator exits nonzero for unfixable SQL", () => {
       const schema = `
 datasource db {

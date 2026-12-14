@@ -78,7 +78,15 @@ async function checkSqlCompatibility(
     return;
   }
 
-  if (!sql.trim() || sql.trim() === "-- This is an empty migration.") {
+  if (!sql.trim()) {
+    issues.push({
+      message:
+        "Prisma generated no SQL from the schema (does the current directory have a prisma.config.ts with a datasource URL?)",
+    });
+    return;
+  }
+
+  if (sql.trim() === "-- This is an empty migration.") {
     return;
   }
 
