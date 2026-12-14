@@ -1,5 +1,5 @@
 django
 psycopg[binary]
-boto3>=1.44.18
-botocore>=1.44.18
+boto3>=1.44.23
+botocore>=1.44.23
 aurora_dsql_django
