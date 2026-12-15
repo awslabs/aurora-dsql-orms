@@ -40,6 +40,10 @@ Generate a DSQL-compatible migration in one command:
 npx aurora-dsql-prisma migrate prisma/schema.prisma -o prisma/migrations/001_init/migration.sql
 ```
 
+Run the tools from the directory that has your `prisma.config.ts`. Prisma 7
+needs a datasource URL in it. A placeholder URL works for a first migration,
+which doesn't connect to the database.
+
 If validation fails, fix your schema and re-run.
 
 ## Commands
