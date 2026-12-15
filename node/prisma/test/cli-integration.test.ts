@@ -478,6 +478,26 @@ CREATE INDEX "post_authorId_idx" ON "post"("authorId");`;
       }
     });
 
+    test("migrate rejects --from-url", () => {
+      try {
+        execSync(
+          `npm run dsql-migrate -- prisma/veterinary-schema.prisma -o out.sql --from-url postgresql://localhost/db`,
+          {
+            cwd: path.join(__dirname, ".."),
+            encoding: "utf-8",
+            stdio: "pipe",
+          },
+        );
+        fail("Expected CLI to fail on --from-url");
+      } catch (error: unknown) {
+        const execError = error as { stderr?: string; status?: number };
+        expect(execError.stderr).toContain(
+          "Error: Prisma 7 removed --from-url.",
+        );
+        expect(execError.status).toBe(1);
+      }
+    });
+
     test("transform rejects unknown flags", () => {
       try {
         execSync(`npm run dsql-transform -- --verbose`, {
