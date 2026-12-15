@@ -281,7 +281,14 @@ Examples:
     process.exit(1);
   }
 
-  if (!rawSql.trim() || rawSql.trim() === "-- This is an empty migration.") {
+  if (!rawSql.trim()) {
+    console.error(
+      "Error generating migration: Prisma generated no SQL from the schema (does the current directory have a prisma.config.ts with a datasource URL?)",
+    );
+    process.exit(1);
+  }
+
+  if (rawSql.trim() === "-- This is an empty migration.") {
     console.log("\n✓ No changes detected - schema is up to date");
     process.exit(0);
   }
