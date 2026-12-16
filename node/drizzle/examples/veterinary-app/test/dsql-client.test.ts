@@ -129,13 +129,42 @@ describe("DSQL Drizzle client", () => {
     await db.delete(owner).where(eq(owner.id, created.id));
   });
 
-  test("nested tx.transaction() throws a clear client-side error", async () => {
-    await expect(
-      db.transaction(async (tx) => {
-        // Failing fast on the client beats a cryptic server-side error.
-        await tx.transaction(async () => "unreachable");
-      }),
-    ).rejects.toThrow(/keeps transactions flat/);
+  test("nested tx.transaction() rolls back only its savepoint", async () => {
+    let undoneId: string | undefined;
+    const kept = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(owner)
+        .values({ name: "Savepoint Kept", city: "Seattle", telephone: "0" })
+        .returning();
+
+      await expect(
+        tx.transaction(async (inner) => {
+          const [undone] = await inner
+            .insert(owner)
+            .values({
+              name: "Savepoint Undone",
+              city: "Seattle",
+              telephone: "0",
+            })
+            .returning();
+          undoneId = undone!.id;
+          throw new Error("undo the nested block");
+        }),
+      ).rejects.toThrow("undo the nested block");
+
+      return row!;
+    });
+
+    // The outer insert committed; the nested one was rolled back.
+    expect(
+      await db.query.owner.findFirst({ where: eq(owner.id, kept.id) }),
+    ).toBeDefined();
+    expect(undoneId).toBeDefined();
+    expect(
+      await db.query.owner.findFirst({ where: eq(owner.id, undoneId!) }),
+    ).toBeUndefined();
+
+    await db.delete(owner).where(eq(owner.id, kept.id));
   });
 
   test("transactionWithRetry retries a forced OCC conflict and re-reads fresh data", async () => {
