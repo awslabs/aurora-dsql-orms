@@ -27,10 +27,3 @@ class AuroraDSQLDialect_psycopg(PGDialect_psycopg, AuroraDSQLDialect):
     def get_isolation_level_values(self, dbapi_conn: Any) -> tuple[str, ...]:  # type: ignore[override]
         # Override resolves parameter name mismatch
         return super().get_isolation_level_values(dbapi_connection=dbapi_conn)
-
-    # This disables the native hstore support. When enabled, this feature
-    # checks if the hstore feature is available. During this check, a savepoint
-    # is created which causes an error in DSQL.
-    def __init__(self, **kwargs):
-        kwargs.setdefault("use_native_hstore", False)
-        super().__init__(**kwargs)

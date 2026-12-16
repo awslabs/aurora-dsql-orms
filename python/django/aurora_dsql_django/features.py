@@ -48,10 +48,3 @@ class DatabaseFeatures(features.DatabaseFeatures):
     can_rename_index = True
 
     supports_expression_indexes = False
-
-    # Does the database use savepoints for nested transactions?
-    uses_savepoints = False
-
-    # Can savepoints be released, allowing partial rollback of nested
-    # transactions?
-    can_release_savepoints = False
