@@ -19,13 +19,14 @@ jobs:
       - uses: lewagon/wait-on-check-action@v1.9.1
         with:
           ref: ${{ github.sha }}
-          # Gate only on this package's own CI checks. The repo is a monorepo, so
-          # the release commit also carries unrelated checks (other ORMs,
-          # Dependabot, other releases' changelog jobs) that must not block — or
-          # fail — this publish. Both names are unique to node-drizzle-ci.yml;
-          # the example job needs cluster creation, which needs the build
-          # matrix, so the pair covers the chain.
-          check-regexp: "^(Build & unit test \\(Node \\d+\\)|Example Integration Tests \\(Drizzle\\))$"
+          # Gate only on Drizzle's own CI, not unrelated monorepo checks such as
+          # other ORMs or Dependabot. The example job needs cluster creation,
+          # which needs the build matrix, and GitHub creates its check only once
+          # those finish, so wait for it and require success (a skipped job
+          # means an earlier one failed).
+          check-regexp: "^Example Integration Tests \\(Drizzle\\)$"
+          allowed-conclusions: success
+          checks-discovery-timeout: 14400
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           wait-interval: 30
 
