@@ -13,8 +13,13 @@ Aurora DSQL's distributed architecture differs from single-node PostgreSQL
 in a few ways that shape how the adapter behaves:
 
 - **Command Suppression** — Filters commands DSQL doesn't support
-  (`SET TRANSACTION ISOLATION LEVEL`, `SAVEPOINT`, `LOCK TABLE`) at the
-  ADO.NET layer, logged at Debug level. Batch `SaveChanges` works seamlessly.
+  (`SET TRANSACTION ISOLATION LEVEL`, `LOCK TABLE`) at the ADO.NET layer,
+  logged at Debug level. Batch `SaveChanges` works seamlessly.
+- **Savepoints** — Savepoints pass through to DSQL, so EF Core's
+  `CreateSavepoint`/`RollbackToSavepoint` and the automatic savepoint that
+  `SaveChanges` takes inside an explicit transaction behave as in PostgreSQL.
+  A savepoint can't recover from an OCC conflict; see
+  [Concurrency Control](#concurrency-control).
 - **Concurrency Control** — DSQL uses a single optimistic concurrency control
   isolation level; requested isolation levels are ignored. Conflicting
   transactions are retried automatically. See [Concurrency Control](#concurrency-control).
@@ -144,6 +149,13 @@ confirms the commit. See the `/orders` handler in the
 > **Note:** Unlike SQL Server's execution strategy, `SaveChangesAsync`
 > inside an explicit transaction does not throw — it executes without
 > retry. Use `ExecuteInTransactionAsync` for full OCC retry support.
+
+Rolling back to a savepoint doesn't clear an OCC conflict (SqlState
+`40001`): DSQL requires the whole transaction to roll back. The execution
+strategy therefore never retries inside an explicit transaction, and
+`ExecuteInTransactionAsync` re-runs the whole operation, savepoints
+included. Don't catch an OCC conflict and continue the transaction from a
+savepoint; let it propagate so the transaction is retried from the start.
 
 ### Primary Keys
 

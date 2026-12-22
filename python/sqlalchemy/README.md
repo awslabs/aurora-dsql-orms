@@ -171,7 +171,7 @@ See the [Working with sequences and identity columns](https://docs.aws.amazon.co
     ```
 
 - **Index Interface Limitation**: `NULLS FIRST | LAST` - SQLalchemy's Index() interface does not have a way to pass in the sort order of null and non-null columns. (Default: `NULLS LAST`). If `NULLS FIRST` is required, please refer to the syntax as specified in [Asynchronous indexes in Aurora DSQL](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-create-index-async.html) and execute the corresponding SQL query directly in SQLAlchemy.
-- **Psycopg (psycopg3) support**: When connecting to DSQL using the default postgresql dialect with psycopg, a `SAVEPOINT` error occurs during initialization. The DSQL dialect addresses this by disabling `SAVEPOINT` during connection.
+- **Savepoints**: `Connection.begin_nested()` and `Session.begin_nested()` use `SAVEPOINT`, `RELEASE SAVEPOINT`, and `ROLLBACK TO SAVEPOINT` as in PostgreSQL. Rolling back to a savepoint doesn't recover from a serialization failure (SQLSTATE `40001`) or a concurrency conflict at commit. On those errors, roll back the whole transaction and retry it from the start. See [SAVEPOINT](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/savepoint-syntax-support.html) for details.
 
 For the full list of Aurora DSQL SQL compatibility details, see the [PostgreSQL compatibility reference](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-postgresql-compatibility.html).
 

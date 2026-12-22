@@ -57,8 +57,8 @@ export type AwsDsqlConnectionConfig = AwsDsqlOptions &
  * A Drizzle database backed by Amazon Aurora DSQL.
  *
  * Adds {@link transactionWithRetry} for DSQL's optimistic-concurrency retries.
- * Nested transactions throw a clear error rather than silently committing the
- * outer one; everything else — query building, relational queries,
+ * Nested `tx.transaction()` calls use savepoints, as in Drizzle's stock
+ * node-postgres driver. Everything else — query building, relational queries,
  * `db.transaction`, `db.execute` — is inherited from Drizzle's node-postgres
  * database.
  */
@@ -74,7 +74,9 @@ export class AwsDsqlDatabase<
    * concurrency conflicts (OC000/OC001, surfaced as SQLSTATE 40001 at COMMIT).
    *
    * The callback is re-run on each retry, so it must be idempotent — no side
-   * effects (email, queue writes) that must not repeat.
+   * effects (email, queue writes) that must not repeat. The retry always
+   * restarts the whole transaction, including any nested `tx.transaction()`
+   * blocks: a savepoint can't recover from a conflict.
    *
    * @example
    * ```ts

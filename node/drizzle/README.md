@@ -60,7 +60,9 @@ await db.transactionWithRetry(async (tx) => {
 });
 ```
 
-The callback is re-run on every retry, so it **must be idempotent** — no side effects (emails, queue writes) that must not repeat. Keep transactions flat: a nested `tx.transaction()` fails fast with an explanatory error, so partial work is never mistaken for a committed savepoint.
+The callback is re-run on every retry, so it **must be idempotent** — no side effects (emails, queue writes) that must not repeat.
+
+A nested `tx.transaction()` runs inside a savepoint: it's released when the inner callback resolves and rolled back when it throws, so you can undo part of a transaction and continue. A savepoint can't recover from an OCC conflict, though: the whole transaction must roll back, so `transactionWithRetry` re-runs the outermost callback, never just the nested block. See [SAVEPOINT](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/savepoint-syntax-support.html).
 
 Retry defaults are `maxRetries` 3, `baseDelayMs` 50, `maxDelayMs` 5000 (exponential backoff with equal jitter). Pass an optional transaction config second and retry overrides third; when retries are exhausted it throws `AwsDsqlRetryExhaustedError` (the last conflict is on `.cause`).
 

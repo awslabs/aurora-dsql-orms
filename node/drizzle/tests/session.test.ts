@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import type { QueryResult, QueryResultRow } from "pg";
 import { drizzle } from "../src/driver";
 import { AwsDsqlDatabase } from "../src/driver";
@@ -173,16 +174,81 @@ describe("AwsDsqlDatabase.transaction", () => {
     expect(pool.releases).toEqual([false]);
   });
 
-  test("rejects nested transactions with a clear message", async () => {
-    const { client } = makeClient(async () => ok());
+  test("runs nested transactions in released savepoints", async () => {
+    const seen: string[] = [];
+    const { client } = makeClient(async (text) => {
+      seen.push(text.trim().toLowerCase());
+      return ok();
+    });
     const db = drizzle(client);
 
-    await expect(
-      db.transaction(async (tx) => {
-        // Nesting must throw synchronously (no savepoint round-trip).
-        await tx.transaction(async () => "unreachable");
+    const result = await db.transaction(async (tx) =>
+      tx.transaction(async (inner) => {
+        expect(inner).toBeInstanceOf(AwsDsqlTransaction);
+        return inner.transaction(async () => "nested");
       }),
-    ).rejects.toThrow(/keeps transactions flat/);
+    );
+
+    expect(result).toBe("nested");
+    expect(seen).toEqual([
+      "begin",
+      "savepoint sp1",
+      "savepoint sp2",
+      "release savepoint sp2",
+      "release savepoint sp1",
+      "commit",
+    ]);
+  });
+
+  test("rolls back to the savepoint when a nested transaction throws", async () => {
+    const seen: string[] = [];
+    const { client } = makeClient(async (text) => {
+      seen.push(text.trim().toLowerCase());
+      return ok();
+    });
+    const db = drizzle(client);
+
+    const result = await db.transaction(async (tx) => {
+      await expect(
+        tx.transaction(async () => {
+          throw new Error("inner boom");
+        }),
+      ).rejects.toThrow("inner boom");
+      // The outer transaction carries on after the partial rollback.
+      return "outer";
+    });
+
+    expect(result).toBe("outer");
+    expect(seen).toEqual([
+      "begin",
+      "savepoint sp1",
+      "rollback to savepoint sp1",
+      "commit",
+    ]);
+  });
+
+  // A savepoint can't recover from an OCC conflict in DSQL, so the nested
+  // block must not try; the error reaches the outermost transaction.
+  test("rethrows OCC conflicts from a nested transaction without a savepoint rollback", async () => {
+    const seen: string[] = [];
+    const { client } = makeClient(async (text) => {
+      seen.push(text.trim().toLowerCase());
+      return ok();
+    });
+    const db = drizzle(client);
+    const conflict = Object.assign(new Error("change conflicts"), {
+      code: "40001",
+    });
+
+    await expect(
+      db.transaction(async (tx) =>
+        tx.transaction(async () => {
+          throw conflict;
+        }),
+      ),
+    ).rejects.toBe(conflict);
+
+    expect(seen).toEqual(["begin", "savepoint sp1", "rollback"]);
   });
 });
 
@@ -217,6 +283,54 @@ describe("AwsDsqlDatabase.transactionWithRetry", () => {
     expect(result).toBe("done");
     expect(callbackCalls).toBe(2);
     expect(commitCalls).toBe(2);
+  });
+
+  test("retries the outermost transaction when a nested block conflicts", async () => {
+    const seen: string[] = [];
+    let conflicted = false;
+    const { client } = makeClient(async (text) => {
+      const t = text.trim().toLowerCase();
+      seen.push(t);
+      if (t === "select 1" && !conflicted) {
+        conflicted = true;
+        const wrapped = new Error("Failed query: select 1");
+        (wrapped as { cause?: unknown }).cause = { code: "40001" };
+        throw wrapped;
+      }
+      return ok();
+    });
+    const db = drizzle(client);
+
+    let outerCalls = 0;
+    let innerCalls = 0;
+    const result = await db.transactionWithRetry(
+      async (tx) => {
+        outerCalls++;
+        return tx.transaction(async (inner) => {
+          innerCalls++;
+          await inner.execute(sql`select 1`);
+          return "done";
+        });
+      },
+      undefined,
+      { baseDelayMs: 1, maxDelayMs: 2 },
+    );
+
+    expect(result).toBe("done");
+    // The whole callback re-ran, not just the nested block.
+    expect(outerCalls).toBe(2);
+    expect(innerCalls).toBe(2);
+    expect(seen).toEqual([
+      "begin",
+      "savepoint sp1",
+      "select 1",
+      "rollback",
+      "begin",
+      "savepoint sp1",
+      "select 1",
+      "release savepoint sp1",
+      "commit",
+    ]);
   });
 
   test("throws AwsDsqlRetryExhaustedError after exhausting retries", async () => {
