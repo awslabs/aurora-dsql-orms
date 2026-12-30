@@ -21,8 +21,10 @@ Aurora DSQL has [specific PostgreSQL compatibility limitations](https://docs.aws
 ## Installation
 
 ```bash
-npm install --save-dev @aws/aurora-dsql-prisma-tools
+npm install --save-dev @aws/aurora-dsql-prisma-tools prisma@7
 ```
+
+The tools require Prisma 7.3 or a later 7.x release.
 
 **Supported Node.js versions:** 20+ (Active and LTS releases)
 
