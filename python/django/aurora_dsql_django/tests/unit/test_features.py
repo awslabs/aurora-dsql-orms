@@ -40,10 +40,10 @@ class TestDatabaseFeatures(unittest.TestCase):
         self.assertFalse(self.features.can_introspect_materialized_views)
 
     def test_uses_savepoints(self):
-        self.assertFalse(self.features.uses_savepoints)
+        self.assertTrue(self.features.uses_savepoints)
 
     def test_can_release_savepoints(self):
-        self.assertFalse(self.features.can_release_savepoints)
+        self.assertTrue(self.features.can_release_savepoints)
 
     def test_can_rename_index(self):
         self.assertTrue(self.features.can_rename_index)

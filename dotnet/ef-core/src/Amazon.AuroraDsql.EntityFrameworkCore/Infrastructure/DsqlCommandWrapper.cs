@@ -16,14 +16,12 @@ internal sealed class DsqlCommandWrapper : DbCommand
     private DbTransaction? _transaction;
 
     // Regex patterns to match suppressed commands (whitespace-agnostic)
-    // Matches: SET TRANSACTION ISOLATION LEVEL, SET LOCAL TRANSACTION ISOLATION LEVEL, SAVEPOINT, RELEASE SAVEPOINT, ROLLBACK TO SAVEPOINT, LOCK TABLE
+    // Matches: SET TRANSACTION ISOLATION LEVEL, SET LOCAL TRANSACTION ISOLATION LEVEL, LOCK TABLE
+    // SAVEPOINT, RELEASE SAVEPOINT, and ROLLBACK TO SAVEPOINT are supported by DSQL and pass through.
     private static readonly Regex SuppressedCommandPattern = new(
         @"^\s*(" +
         @"SET\s+TRANSACTION\s+ISOLATION\s+LEVEL|" +
         @"SET\s+LOCAL\s+TRANSACTION\s+ISOLATION\s+LEVEL|" +
-        @"SAVEPOINT(\s+|$)|" +
-        @"RELEASE\s+SAVEPOINT(\s+|$)|" +
-        @"ROLLBACK\s+TO\s+SAVEPOINT(\s+|$)|" +
         @"LOCK\s+TABLE(\s+|$)" +
         @")",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);

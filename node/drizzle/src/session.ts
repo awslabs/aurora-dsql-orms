@@ -1,17 +1,25 @@
 import { Pool, type PoolClient } from "pg";
-import { DrizzleError, sql, type SQL } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import type {
   RelationalSchemaConfig,
   TablesRelationalConfig,
 } from "drizzle-orm";
-import { PgDialect, type PgTransactionConfig } from "drizzle-orm/pg-core";
+import {
+  PgDialect,
+  type PgSession,
+  type PgTransactionConfig,
+} from "drizzle-orm/pg-core";
 import {
   NodePgSession,
   NodePgTransaction,
   type NodePgClient,
   type NodePgSessionOptions,
 } from "drizzle-orm/node-postgres";
-import { type AwsDsqlRetryConfig, withRetry } from "./retry";
+import {
+  type AwsDsqlRetryConfig,
+  isDsqlRetryableError,
+  withRetry,
+} from "./retry";
 
 /**
  * Build the trailing clause of a `BEGIN` for a Drizzle `PgTransactionConfig`
@@ -40,8 +48,8 @@ function buildTransactionConfigSQL(
 
 /**
  * A node-postgres session that runs transactions through `AwsDsqlTransaction`
- * (so nested transactions are rejected cleanly) and adds
- * {@link transactionWithRetry} for Aurora DSQL optimistic-concurrency retries.
+ * and adds {@link transactionWithRetry} for Aurora DSQL optimistic-concurrency
+ * retries.
  *
  * Only transaction handling is overridden; query preparation, the temporal/
  * array type parsing, and result mapping are inherited from `NodePgSession`.
@@ -137,7 +145,10 @@ export class AwsDsqlSession<
    * concurrency conflicts (OC000/OC001, surfaced as SQLSTATE 40001 at COMMIT).
    *
    * The whole callback is re-run on each retry, so it must be idempotent — no
-   * side effects (email, queue writes) that must not repeat.
+   * side effects (email, queue writes) that must not repeat. Retries always
+   * restart the outermost transaction: a savepoint can't recover from a
+   * conflict, so nested `tx.transaction()` blocks are never retried on their
+   * own.
    *
    * @param transaction The (idempotent) transaction callback.
    * @param config Optional transaction config (isolation level, access mode).
@@ -154,22 +165,56 @@ export class AwsDsqlSession<
 }
 
 /**
- * A node-postgres transaction that rejects nesting. Aurora DSQL has no
- * savepoints, so a nested `tx.transaction()` cannot work; failing fast with a
- * clear message beats a cryptic server-side savepoint error.
+ * A node-postgres transaction. Nested `tx.transaction()` calls run inside a
+ * savepoint, as in Drizzle's stock node-postgres transaction: the savepoint is
+ * released when the callback resolves and rolled back when it throws.
+ *
+ * Aurora DSQL can't recover from an optimistic-concurrency conflict
+ * (OC000/OC001, SQLSTATE 40001) by rolling back to a savepoint, so on those
+ * errors the savepoint is left alone and the original error is rethrown. The
+ * outermost transaction then rolls back, and `transactionWithRetry` (if used)
+ * re-runs the whole transaction.
  */
 export class AwsDsqlTransaction<
   TFullSchema extends Record<string, unknown>,
   TSchema extends TablesRelationalConfig,
 > extends NodePgTransaction<TFullSchema, TSchema> {
-  override transaction<T>(
-    _transaction: (tx: AwsDsqlTransaction<TFullSchema, TSchema>) => Promise<T>,
+  // The base class keeps these internal, so hold our own references for
+  // building the nested transaction (mirrors AwsDsqlSession above).
+  private readonly dsqlDialect: PgDialect;
+  private readonly dsqlSession: PgSession<any, any, any>;
+
+  constructor(
+    dialect: PgDialect,
+    session: PgSession<any, any, any>,
+    schema: RelationalSchemaConfig<TSchema> | undefined,
+    nestedIndex = 0,
+  ) {
+    super(dialect, session, schema, nestedIndex);
+    this.dsqlDialect = dialect;
+    this.dsqlSession = session;
+  }
+
+  override async transaction<T>(
+    transaction: (tx: AwsDsqlTransaction<TFullSchema, TSchema>) => Promise<T>,
   ): Promise<T> {
-    throw new DrizzleError({
-      message:
-        "This adapter keeps transactions flat: a nested db.transaction() is " +
-        "rejected rather than silently committing the outer transaction. " +
-        "Restructure your code to use a single transaction.",
-    });
+    const savepointName = `sp${this.nestedIndex + 1}`;
+    const tx = new AwsDsqlTransaction<TFullSchema, TSchema>(
+      this.dsqlDialect,
+      this.dsqlSession,
+      this.schema,
+      this.nestedIndex + 1,
+    );
+    await tx.execute(sql.raw(`savepoint ${savepointName}`));
+    try {
+      const result = await transaction(tx);
+      await tx.execute(sql.raw(`release savepoint ${savepointName}`));
+      return result;
+    } catch (error) {
+      if (!isDsqlRetryableError(error)) {
+        await tx.execute(sql.raw(`rollback to savepoint ${savepointName}`));
+      }
+      throw error;
+    }
   }
 }
