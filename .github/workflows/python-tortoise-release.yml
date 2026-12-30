@@ -19,10 +19,14 @@ jobs:
       - uses: lewagon/wait-on-check-action@v1.9.1
         with:
           ref: ${{ github.sha }}
-          # Gate only on Tortoise's own CI (integration tests cover build, unit
-          # tests and cluster; attribution runs separately), not unrelated
-          # monorepo checks such as other ORMs or Dependabot.
-          check-regexp: "^(Integration Tests \\(Tortoise, Python 3\\.\\d+\\)|Check Attribution \\(Tortoise\\))$"
+          # Gate only on Tortoise's own CI, not unrelated monorepo checks such as
+          # other ORMs or Dependabot. The integration tests need every other
+          # Tortoise job, and GitHub creates their checks only once those finish,
+          # so wait for them and require success (a skipped job means an earlier
+          # one failed).
+          check-regexp: "^Integration Tests \\(Tortoise, Python 3\\.\\d+\\)$"
+          allowed-conclusions: success
+          checks-discovery-timeout: 14400
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           wait-interval: 30
 

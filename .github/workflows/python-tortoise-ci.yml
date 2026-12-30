@@ -77,7 +77,7 @@ jobs:
 
   create-cluster:
     if: github.event_name == 'push' || inputs.run-integration
-    needs: unit-tests
+    needs: [unit-tests, check-attribution]
     uses: ./.github/workflows/dsql-cluster-create.yml
     with:
       workflow_name: tortoise-orm
