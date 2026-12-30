@@ -19,7 +19,14 @@ jobs:
       - uses: lewagon/wait-on-check-action@v1.9.1
         with:
           ref: ${{ github.sha }}
-          running-workflow-name: "Wait for CI to pass"
+          # Gate only on Prisma's own CI, not unrelated monorepo checks such as
+          # other ORMs or Dependabot. These jobs need the cluster, which needs the
+          # build matrix, and GitHub creates their checks only once those finish,
+          # so wait for them and require success (a skipped job means an earlier
+          # one failed).
+          check-regexp: "^(Test \\(Prisma, Node \\d+\\)|Example Integration Tests \\(Prisma\\))$"
+          allowed-conclusions: success
+          checks-discovery-timeout: 14400
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           wait-interval: 30
 

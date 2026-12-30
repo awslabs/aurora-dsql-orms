@@ -145,7 +145,7 @@ jobs:
 
   test-sample-dsql:
     name: Test Sample (DSQL + ${{ matrix.build-tool }})
-    needs: [build-sample, create-cluster, test-dialect]
+    needs: [build-sample, test-sample-h2, create-cluster, test-dialect]
     runs-on: ubuntu-latest
     permissions:
       id-token: write # required by aws-actions/configure-aws-credentials

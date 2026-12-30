@@ -19,10 +19,14 @@ jobs:
       - uses: lewagon/wait-on-check-action@v1.9.1
         with:
           ref: ${{ github.sha }}
-          # Gate only on this module's CI checks. The repo is a monorepo, so the
-          # release commit also carries unrelated checks (other ORMs, Dependabot)
-          # that must not block — or fail — the Hibernate publish.
-          check-regexp: "^(Build Dialect|Build Sample|Test Dialect|Test Sample|(create|delete)-cluster).*"
+          # Gate only on Hibernate's own CI, not unrelated monorepo checks such as
+          # other ORMs or Dependabot. The DSQL sample tests need every other
+          # Hibernate test job, and GitHub creates their checks only once those
+          # finish, so wait for them and require success (a skipped job means an
+          # earlier one failed).
+          check-regexp: "^Test Sample \\(DSQL \\+ (maven|gradle)\\)$"
+          allowed-conclusions: success
+          checks-discovery-timeout: 14400
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           wait-interval: 30
 
