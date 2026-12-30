@@ -271,6 +271,40 @@ process.stdout.write(${JSON.stringify(sql)});
       },
     );
 
+    test("validate shows Prisma's error when it has no error: line", () => {
+      const binDir = path.join(tempDir, "prisma-error-bin");
+      fs.mkdirSync(binDir);
+      fs.writeFileSync(
+        path.join(binDir, "npx"),
+        `#!${process.execPath}
+process.stderr.write("npm warn Unknown env config \\"always-auth\\".\\nLoaded Prisma config from prisma.config.ts.\\nError: There is no datasource in the schema.\\n");
+process.exit(1);
+`,
+        { mode: 0o755 },
+      );
+      const result = spawnSync(
+        process.execPath,
+        [
+          path.join(__dirname, "../dist/cli/index.js"),
+          "validate",
+          "prisma/veterinary-schema.prisma",
+        ],
+        {
+          cwd: path.join(__dirname, ".."),
+          encoding: "utf-8",
+          env: {
+            ...process.env,
+            PATH: `${binDir}${path.delimiter}${process.env.PATH}`,
+          },
+        },
+      );
+
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain(
+        "✗ Error: There is no datasource in the schema.",
+      );
+    });
+
     test("validator exits nonzero for unfixable SQL", () => {
       const schema = `
 datasource db {
@@ -474,6 +508,26 @@ CREATE INDEX "post_authorId_idx" ON "post"("authorId");`;
       } catch (error: unknown) {
         const execError = error as { stderr?: string; status?: number };
         expect(execError.stderr).toContain("Unknown flag: --bogus");
+        expect(execError.status).toBe(1);
+      }
+    });
+
+    test("migrate rejects --from-url", () => {
+      try {
+        execSync(
+          `npm run dsql-migrate -- prisma/veterinary-schema.prisma -o out.sql --from-url postgresql://localhost/db`,
+          {
+            cwd: path.join(__dirname, ".."),
+            encoding: "utf-8",
+            stdio: "pipe",
+          },
+        );
+        fail("Expected CLI to fail on --from-url");
+      } catch (error: unknown) {
+        const execError = error as { stderr?: string; status?: number };
+        expect(execError.stderr).toContain(
+          "Error: Prisma 7 removed --from-url.",
+        );
         expect(execError.status).toBe(1);
       }
     });

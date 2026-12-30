@@ -66,12 +66,12 @@ async function checkSqlCompatibility(
     );
   } catch (error: unknown) {
     const execError = error as { stderr?: string };
-    const stderr = execError.stderr ?? "";
+    const stderrLines = (execError.stderr ?? "")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l && !/^(Loaded Prisma config|npm warn)/.test(l));
     const errorLine =
-      stderr
-        .split("\n")
-        .find((l) => /^error:/.test(l.trim()))
-        ?.trim() ?? "";
+      stderrLines.find((l) => /^error:/.test(l)) ?? stderrLines[0] ?? "";
     issues.push({
       message: errorLine || "Failed to generate SQL from schema",
     });

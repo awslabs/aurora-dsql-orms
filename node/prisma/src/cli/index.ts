@@ -16,7 +16,7 @@ Usage:
   npm run dsql-lint [input]                    Lint migration for DSQL compatibility
 
 Commands:
-  migrate <schema> -o <output> [--from-url <url>]
+  migrate <schema> -o <output>
     All-in-one command: validates schema, generates migration, and transforms for DSQL.
     Uses dsql-lint --fix for SQL transformation.
 
@@ -162,11 +162,10 @@ async function handleMigrate(args: string[]): Promise<void> {
 DSQL Migration Generator - All-in-one migration workflow
 
 Usage:
-  npm run dsql-migrate <schema.prisma> -o <output.sql> [--from-url <url>]
+  npm run dsql-migrate <schema.prisma> -o <output.sql>
 
 Options:
   -o, --output <file>          Output file for the migration (required)
-  --from-url <url>             Compare against existing database
   --from-config-datasource     Compare against datasource in prisma.config.ts
   --from-empty                 Generate from empty (default)
   -h, --help                   Show this help message
@@ -199,7 +198,6 @@ Examples:
 
   let schemaPath: string | undefined;
   let outputFile: string | undefined;
-  let fromUrl: string | undefined;
   let fromConfigDatasource = false;
   let fromEmpty = false;
 
@@ -208,11 +206,10 @@ Examples:
     if (arg === "-o" || arg === "--output") {
       outputFile = args[++i];
     } else if (arg === "--from-url") {
-      fromUrl = args[++i];
-      if (!fromUrl || fromUrl.startsWith("-")) {
-        console.error("Error: --from-url requires a URL argument");
-        process.exit(1);
-      }
+      console.error(
+        "Error: Prisma 7 removed --from-url. Set the datasource URL in prisma.config.ts and use --from-config-datasource.",
+      );
+      process.exit(1);
     } else if (arg === "--from-config-datasource") {
       fromConfigDatasource = true;
     } else if (arg === "--from-empty") {
@@ -238,7 +235,7 @@ Examples:
     process.exit(1);
   }
 
-  if (!fromUrl && !fromConfigDatasource && !fromEmpty) {
+  if (!fromConfigDatasource && !fromEmpty) {
     fromEmpty = true;
   }
 
@@ -255,13 +252,11 @@ Examples:
   console.log(`✓ Schema is DSQL-compatible`);
 
   // Step 2: Generate migration using Prisma
-  const fromSource = fromUrl || fromConfigDatasource ? "database" : "empty";
+  const fromSource = fromConfigDatasource ? "database" : "empty";
   console.log(`\nGenerating migration (from ${fromSource})...`);
 
   let fromArg: string;
-  if (fromUrl) {
-    fromArg = `--from-url "${fromUrl}"`;
-  } else if (fromConfigDatasource) {
+  if (fromConfigDatasource) {
     fromArg = "--from-config-datasource";
   } else {
     fromArg = "--from-empty";
