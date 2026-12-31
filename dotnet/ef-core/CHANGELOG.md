@@ -1,3 +1,23 @@
+<a id="dotnet/ef-core/v1.1.1"></a>
+# [Aurora DSQL adapter for Entity Framework Core v1.1.1 (dotnet/ef-core/v1.1.1)](https://github.com/awslabs/aurora-dsql-orms/releases/tag/dotnet/ef-core/v1.1.1) - 2026-12-31
+
+This release publishes the Aurora DSQL foreign-key support from v1.1.0 to NuGet. v1.1.0 was released on GitHub but not on NuGet. For NuGet users, 1.1.1 is the next version after 1.0.0.
+
+- Aurora DSQL enforces foreign keys and supports `NoAction`, `Restrict`, `Cascade`, `SetNull`, and `SetDefault`
+- Constraints added to an existing table use `NOT VALID` followed by `ALTER TABLE ASYNC ... VALIDATE CONSTRAINT`; the migration transformer reports when it cannot apply the complete sequence
+- Pinned `Amazon.AuroraDsql.Lint.Runtime` to `0.2.15`, which preserves foreign-key DDL instead of removing it
+- Documented that cascading actions count toward transaction row limits and that foreign-key conflicts can surface as serialization failures handled by `DsqlExecutionStrategy`
+
+The adapter code is unchanged from v1.1.0.
+
+Available on NuGet: `Amazon.AuroraDsql.EntityFrameworkCore` 1.1.1
+
+**Full Changelog**: https://github.com/awslabs/aurora-dsql-orms/compare/dotnet/ef-core/v1.0.0...dotnet/ef-core/v1.1.1
+
+
+[Changes][dotnet/ef-core/v1.1.1]
+
+
 <a id="dotnet/ef-core/v1.1.0"></a>
 # [Aurora DSQL adapter for Entity Framework Core v1.1.0 (dotnet/ef-core/v1.1.0)](https://github.com/awslabs/aurora-dsql-orms/releases/tag/dotnet/ef-core/v1.1.0) - 2026-09-25
 
@@ -8,12 +28,13 @@ This release adds native Aurora DSQL foreign-key support for Entity Framework Co
 - Pinned `Amazon.AuroraDsql.Lint.Runtime` to `0.2.15`, which preserves foreign-key DDL instead of removing it
 - Documented that cascading actions count toward transaction row limits and that foreign-key conflicts can surface as serialization failures handled by `DsqlExecutionStrategy`
 
-Available on NuGet: `Amazon.AuroraDsql.EntityFrameworkCore` 1.1.0
+Version 1.1.0 was not published to NuGet. These changes are available in `Amazon.AuroraDsql.EntityFrameworkCore` 1.1.1.
 
 ## What's Changed
 * Foreign key feature release updates by [@davidrz15](https://github.com/davidrz15) in [#598](https://github.com/awslabs/aurora-dsql-orms/issues/598)
 
 **Full Changelog**: https://github.com/awslabs/aurora-dsql-orms/compare/dotnet/ef-core/v1.0.0...dotnet/ef-core/v1.1.0
+
 
 
 [Changes][dotnet/ef-core/v1.1.0]
@@ -40,6 +61,7 @@ See README for full documentation.
 [Changes][dotnet/ef-core/v1.0.0]
 
 
+[dotnet/ef-core/v1.1.1]: https://github.com/awslabs/aurora-dsql-orms/compare/dotnet/ef-core/v1.1.0...dotnet/ef-core/v1.1.1
 [dotnet/ef-core/v1.1.0]: https://github.com/awslabs/aurora-dsql-orms/compare/dotnet/ef-core/v1.0.0...dotnet/ef-core/v1.1.0
 [dotnet/ef-core/v1.0.0]: https://github.com/awslabs/aurora-dsql-orms/tree/dotnet/ef-core/v1.0.0
 
