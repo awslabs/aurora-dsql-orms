@@ -1,3 +1,17 @@
+<a id="node/drizzle/v0.2.1"></a>
+# [Aurora DSQL adapter for Drizzle ORM v0.2.1 (node/drizzle/v0.2.1)](https://github.com/awslabs/aurora-dsql-orms/releases/tag/node/drizzle/v0.2.1) - 2026-12-30
+
+This release makes `aurora-dsql-drizzle generate` work with drizzle-kit 1.0.
+
+- `generate` now checks and transforms drizzle-kit 1.0's per-folder migrations (`<out>/<migration>/migration.sql`) as well as top-level `*.sql` files. Before, it skipped the per-folder files, so SQL that needed a DSQL-specific change could fail when applied. It now warns when it finds no migration files. ([#817](https://github.com/awslabs/aurora-dsql-orms/issues/817))
+- Dependency security updates. ([#698](https://github.com/awslabs/aurora-dsql-orms/issues/698))
+
+**Full Changelog**: https://github.com/awslabs/aurora-dsql-orms/compare/node/drizzle/v0.2.0...node/drizzle/v0.2.1
+
+
+[Changes][node/drizzle/v0.2.1]
+
+
 <a id="node/drizzle/v0.2.0"></a>
 # [Aurora DSQL adapter for Drizzle ORM v0.2.0 (node/drizzle/v0.2.0)](https://github.com/awslabs/aurora-dsql-orms/releases/tag/node/drizzle/v0.2.0) - 2026-09-25
 
@@ -41,6 +55,7 @@ See README for full documentation.
 [Changes][node/drizzle/v0.1.0]
 
 
+[node/drizzle/v0.2.1]: https://github.com/awslabs/aurora-dsql-orms/compare/node/drizzle/v0.2.0...node/drizzle/v0.2.1
 [node/drizzle/v0.2.0]: https://github.com/awslabs/aurora-dsql-orms/compare/node/drizzle/v0.1.0...node/drizzle/v0.2.0
 [node/drizzle/v0.1.0]: https://github.com/awslabs/aurora-dsql-orms/tree/node/drizzle/v0.1.0
 
